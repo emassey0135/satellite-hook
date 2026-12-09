@@ -24,8 +24,8 @@ import org.luckypray.dexkit.DexKitBridge;
 
 /**
  * Keeps Orbit's screen reader out of apps that something else speaks for: apps that declare the self-voicing
- * meta-data, and third-party apps while Backtalk reads them with the Orbit display. Only Android API names are hooked,
- * so obfuscation in Orbit's builds doesn't affect it. It also loads {@link AlarmFix} into the alarm clock and
+ * meta-data, and third-party apps while Backtalk or SandFly reads them with the Orbit display. Only Android API names are
+ * hooked, so obfuscation in Orbit's builds doesn't affect it. It also loads {@link AlarmFix} into the alarm clock and
  * {@link UpdaterFix} into the updater.
  */
 public class Hook implements IXposedHookLoadPackage {
@@ -35,15 +35,16 @@ public class Hook implements IXposedHookLoadPackage {
     /** Package name Orbit sees for windows it should leave alone; any com.orbit. name puts it in native mode. */
     static final String ALIAS = "com.orbit.external";
     static final String SELF_VOICING = "orbit.self_voicing";
-    static final String BACKTALK = "fyi.quin.backtalk/";
+    /** The screen readers for Android apps, as their services start in the list of enabled accessibility services. */
+    static final String[] READERS = {"fyi.quin.backtalk/", "io.github.aaron_gh.sandfly/"};
     static final long CACHE_MS = 10_000;
 
     /**
-     * True while the foreground app is one Backtalk handles: a third-party app, with Backtalk enabled, that is
-     * NOT self-voicing. Only then does {@link ChordFreer} divert Orbit's command chords. Self-voicing and com.orbit
-     * apps leave this false, so Orbit keeps handling their review chords as usual.
+     * True while the foreground app is one Backtalk or SandFly handles: a third-party app, with one of them enabled,
+     * that is NOT self-voicing. Only then does {@link ChordFreer} divert Orbit's command chords. Self-voicing and
+     * com.orbit apps leave this false, so Orbit keeps handling their review chords as usual.
      */
-    static volatile boolean backtalkForeground = false;
+    static volatile boolean readerForeground = false;
 
     /** The screen reader service's context, kept for {@link RemoteMode} (set on the first accessibility event). */
     static volatile Context context;
@@ -139,7 +140,7 @@ public class Hook implements IXposedHookLoadPackage {
         // A keyboard window doesn't change which app is in front.
         if ((type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED)
                 && (pkg == null || !pkg.contains("inputmethod"))) {
-            backtalkForeground = pkg != null && backtalkHandled(service, pkg);
+            readerForeground = pkg != null && readerHandled(service, pkg);
         }
         if (pkg == null || !handledElsewhere(service, pkg)) return;
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
@@ -157,21 +158,22 @@ public class Hook implements IXposedHookLoadPackage {
     }
 
     /**
-     * Whether Orbit should stay quiet in {@code pkg}. For Backtalk, that needs the Orbit display registered too: without
-     * it Backtalk can't be used from the keypad, so Orbit keeps speaking rather than leave the app silent.
+     * Whether Orbit should stay quiet in {@code pkg}. For Backtalk or SandFly, that needs the Orbit display registered
+     * too: without it they can't be used from the keypad, so Orbit keeps speaking rather than leave the app silent.
      */
     boolean handledElsewhere(Context context, String pkg) {
         if (orbitReads(pkg)) return false;
-        return isSelfVoicing(context, pkg) || (backtalkEnabled(context) && ChordFreer.displayRegistered());
+        return isSelfVoicing(context, pkg) || (readerEnabled(context) && ChordFreer.displayRegistered());
     }
 
     /**
-     * A third-party app Backtalk drives (Backtalk enabled, not self-voicing): the only case where chords are diverted.
+     * A third-party app Backtalk or SandFly drives (one of them enabled, not self-voicing): the only case where chords are
+     * diverted.
      * {@link ChordFreer} checks that the Orbit display is registered on each key, so it doesn't matter here.
      */
-    boolean backtalkHandled(Context context, String pkg) {
+    boolean readerHandled(Context context, String pkg) {
         if (orbitReads(pkg)) return false;
-        return backtalkEnabled(context) && !isSelfVoicing(context, pkg);
+        return readerEnabled(context) && !isSelfVoicing(context, pkg);
     }
 
     /** Orbit's own apps and keyboards, which Orbit's screen reader always reads. */
@@ -179,9 +181,17 @@ public class Hook implements IXposedHookLoadPackage {
         return pkg.startsWith("com.orbit.") || pkg.contains("inputmethod");
     }
 
-    boolean backtalkEnabled(Context context) {
+    /** Whether Backtalk or SandFly is on. */
+    boolean readerEnabled(Context context) {
         String enabled = Settings.Secure.getString(context.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        return enabled != null && enabled.contains(BACKTALK);
+        return readerIn(enabled);
+    }
+
+    /** Whether a list of enabled accessibility services has Backtalk or SandFly in it. */
+    static boolean readerIn(String enabled) {
+        if (enabled == null) return false;
+        for (String reader : READERS) if (enabled.contains(reader)) return true;
+        return false;
     }
 
     boolean isSelfVoicing(Context context, String pkg) {

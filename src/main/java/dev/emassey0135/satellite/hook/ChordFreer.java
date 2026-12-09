@@ -17,11 +17,11 @@ import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.MethodData;
 
 /**
- * Gives Backtalk's Orbit braille display ({@link OrbitDisplayService}) the keypad while Backtalk reads the app in front,
+ * Gives the Orbit braille display ({@link KeypadDisplay}) the keypad while Backtalk or SandFly reads the app in front,
  * including the command chords that Orbit's keypad router otherwise swallows.
  *
- * <p>While the app in front is one Backtalk drives ({@link Hook#backtalkForeground}: a third-party app, Backtalk
- * enabled, not self-voicing) and the Orbit display is registered with Orbit's keypad, each key first moves the keypad
+ * <p>While the app in front is one Backtalk or SandFly drives ({@link Hook#readerForeground}: a third-party app, one of
+ * them enabled, not self-voicing) and the Orbit display is registered with Orbit's keypad, each key first moves the keypad
  * focus (the router state's focused-package field) to the display, so Orbit's own routing sends it the keys Orbit doesn't
  * keep. Orbit's keypad router handles every combination chord (action 3) inline and returns before the
  * chord reaches an app ("Screen reader combination handled, not routing to apps"), so chords are sent to the display
@@ -92,14 +92,14 @@ final class ChordFreer {
     /** Whether the Orbit display is registered with Orbit's keypad. Orbit drops a callback whose process has died. */
     static boolean displayRegistered() {
         ConcurrentHashMap<?, ?> r = registry;
-        return r != null && r.containsKey(OrbitDisplayService.KEYPAD_NAME);
+        return r != null && r.containsKey(KeypadDisplay.KEYPAD_NAME);
     }
 
     /**
      * When the Orbit display comes or goes, Orbit's screen reader is told again about the window in front. Orbit decides
      * whether to read it, and where its keys go, only when a window appears, so otherwise one shown to it as Orbit's own
-     * while Backtalk read it would stay that way after the display went, with nothing reading it and the keys going
-     * nowhere.
+     * while Backtalk or SandFly read it would stay that way after the display went, with nothing reading it and the keys
+     * going nowhere.
      */
     private static void registrationMaybeChanged() {
         boolean registered = displayRegistered();
@@ -154,7 +154,7 @@ final class ChordFreer {
         }
         if (bundle == null || owner == null) return;
         if (RemoteMode.onKey(bundle)) { param.setResult(null); return; } // any app: remote mode shortcuts
-        if (!Hook.backtalkForeground) return;            // only when the foreground app is one Backtalk handles (not self-voicing or Orbit's)
+        if (!Hook.readerForeground) return;              // only for an app Backtalk or SandFly handles (not self-voicing or Orbit's)
 
         ConcurrentHashMap<?, ?> registry = null;
         PowerManager power = null;
@@ -169,13 +169,13 @@ final class ChordFreer {
         }
         if (registry == null || focusedField == null) return;
         if (power != null && !power.isInteractive()) return;            // screen off: let Orbit's own block apply
-        Object display = registry.get(OrbitDisplayService.KEYPAD_NAME);
-        if (display == null) return;                                    // Backtalk isn't using the Orbit display
+        Object display = registry.get(KeypadDisplay.KEYPAD_NAME);
+        if (display == null) return;                                    // neither screen reader is using the Orbit display
 
         // Give the Orbit display the keypad, as notifyAppForeground would, so that Orbit's own routing sends it every
         // key it doesn't keep for itself. Orbit's apps and self-voicing apps take it back when they come to the front.
-        if (!OrbitDisplayService.KEYPAD_NAME.equals(focusedField.get(owner))) {
-            focusedField.set(owner, OrbitDisplayService.KEYPAD_NAME);
+        if (!KeypadDisplay.KEYPAD_NAME.equals(focusedField.get(owner))) {
+            focusedField.set(owner, KeypadDisplay.KEYPAD_NAME);
         }
 
         int key = bundle.getInt("keyCode", -1);
