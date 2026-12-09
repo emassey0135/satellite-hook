@@ -133,10 +133,11 @@ abstract class KeypadDisplay extends Service {
         if (s != null && mine) {
             try { s.unregisterKeypadCallback(KEYPAD_NAME); } catch (RemoteException ignored) { }
         }
-        // The screen reader let go of the display: it was turned off, or it crashed. After a crash Android may not
-        // start it again, so the launcher checks, and starts it again if it is still meant to be on. Not when the other
-        // screen reader's display has taken over, as when the user switches.
-        if (mine) {
+        // The screen reader let go of the display: it was turned off, or it crashed, maybe before the display had
+        // registered again after an earlier crash. After a crash Android may not start it again, so the launcher checks,
+        // and starts it again if it is still meant to be on (not if it was turned off, or the user switched).
+        if (host != null) {
+            Log.i(TAG, readerPackage() + " let go of the display; asking the launcher to check on it");
             sendBroadcast(new Intent(READER_GONE)
                     .setComponent(new ComponentName(LAUNCHER, LAUNCHER + ".ReaderWatch"))
                     .putExtra("reader", readerPackage()));
