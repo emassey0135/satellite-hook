@@ -22,7 +22,7 @@ android {
         // GitHub Actions gives each build the number of commits as its version code, so that every build is newer than
         // the ones before it, and adds -dev.N to the name of builds that aren't releases.
         versionCode = (findProperty('versionCode') ?: '5') as int
-        versionName = '0.5.0' + (findProperty('versionSuffix') ?: '')
+        versionName = '0.6.0' + (findProperty('versionSuffix') ?: '')
         // The Orbit Speak and Orbit Player are 64-bit ARM, and the Orbit apps the hook runs in start as 64-bit
         // processes, so only DexKit's arm64 library is needed.
         ndk {
