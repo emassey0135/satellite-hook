@@ -24,5 +24,7 @@ public final class OrbitDisplayService extends KeypadDisplay {
 
     @Override IBinder display() { return display; }
 
+    @Override String readerPackage() { return "fyi.quin.backtalk"; }
+
     @Override String menuCommand() { return "OPEN_TALKBACK_MENU"; }
 }

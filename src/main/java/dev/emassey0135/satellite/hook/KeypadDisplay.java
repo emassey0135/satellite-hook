@@ -63,6 +63,13 @@ abstract class KeypadDisplay extends Service {
     /** The name of the command that opens the screen reader's own menu. */
     abstract String menuCommand();
 
+    /** The screen reader's package. */
+    abstract String readerPackage();
+
+    /** The Satellite Launcher's receiver that starts a screen reader again after it crashed. */
+    private static final String LAUNCHER = "dev.emassey0135.satellite.launcher";
+    private static final String READER_GONE = "dev.emassey0135.satellite.action.READER_GONE";
+
     /** The screen reader has connected to the display as its host. */
     final void hostConnected(Host h) {
         host = h;
@@ -125,6 +132,14 @@ abstract class KeypadDisplay extends Service {
         }
         if (s != null && mine) {
             try { s.unregisterKeypadCallback(KEYPAD_NAME); } catch (RemoteException ignored) { }
+        }
+        // The screen reader let go of the display: it was turned off, or it crashed. After a crash Android may not
+        // start it again, so the launcher checks, and starts it again if it is still meant to be on. Not when the other
+        // screen reader's display has taken over, as when the user switches.
+        if (mine) {
+            sendBroadcast(new Intent(READER_GONE)
+                    .setComponent(new ComponentName(LAUNCHER, LAUNCHER + ".ReaderWatch"))
+                    .putExtra("reader", readerPackage()));
         }
         unbindOrbit();
         host = null;

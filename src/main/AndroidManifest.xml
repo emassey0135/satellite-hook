@@ -7,6 +7,8 @@
         <package android:name="com.orbit.screenreader" />
         <package android:name="fyi.quin.backtalk" />
         <package android:name="io.github.aaron_gh.sandfly" />
+        <!-- Told when a screen reader lets go of the display, so that it can start one that crashed again. -->
+        <package android:name="dev.emassey0135.satellite.launcher" />
     </queries>
     <application android:label="Satellite Hook" android:hasCode="true">
         <meta-data android:name="xposedmodule" android:value="true" />

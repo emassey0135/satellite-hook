@@ -24,5 +24,7 @@ public final class SandFlyDisplayService extends KeypadDisplay {
 
     @Override IBinder display() { return display; }
 
+    @Override String readerPackage() { return "io.github.aaron_gh.sandfly"; }
+
     @Override String menuCommand() { return "OPEN_SANDFLY_MENU"; }
 }
