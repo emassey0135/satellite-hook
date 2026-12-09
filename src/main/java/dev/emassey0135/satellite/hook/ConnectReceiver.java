@@ -15,11 +15,9 @@ import android.util.Log;
  * -p fyi.quin.backtalk --es fyi.quin.backtalk.extra.PACKAGE dev.emassey0135.satellite.hook}.
  */
 public final class ConnectReceiver extends BroadcastReceiver {
-    /** Each screen reader's package, which is also the start of its names. */
-    private static final String[] READERS = {"fyi.quin.backtalk", "io.github.aaron_gh.sandfly"};
-
     @Override public void onReceive(Context context, Intent intent) {
-        for (String reader : READERS) {
+        // Each screen reader's package is also the start of its names.
+        for (String reader : Hook.READERS) {
             if (context.checkSelfPermission(reader + ".permission.BRAILLE_DISPLAY") != PackageManager.PERMISSION_GRANTED) {
                 Log.w(KeypadDisplay.TAG, reader + "'s braille display permission isn't granted");
                 continue;

@@ -35,8 +35,8 @@ public class Hook implements IXposedHookLoadPackage {
     /** Package name Orbit sees for windows it should leave alone; any com.orbit. name puts it in native mode. */
     static final String ALIAS = "com.orbit.external";
     static final String SELF_VOICING = "orbit.self_voicing";
-    /** The screen readers for Android apps, as their services start in the list of enabled accessibility services. */
-    static final String[] READERS = {"fyi.quin.backtalk/", "io.github.aaron_gh.sandfly/"};
+    /** The screen readers for Android apps, which the Orbit display serves: Backtalk and SandFly, by package. */
+    static final String[] READERS = {"fyi.quin.backtalk", "io.github.aaron_gh.sandfly"};
     static final long CACHE_MS = 10_000;
 
     /**
@@ -190,7 +190,7 @@ public class Hook implements IXposedHookLoadPackage {
     /** Whether a list of enabled accessibility services has Backtalk or SandFly in it. */
     static boolean readerIn(String enabled) {
         if (enabled == null) return false;
-        for (String reader : READERS) if (enabled.contains(reader)) return true;
+        for (String reader : READERS) if (enabled.contains(reader + "/")) return true;
         return false;
     }
 

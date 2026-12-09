@@ -36,6 +36,9 @@ abstract class KeypadDisplay extends Service {
     /** The name this app registers with Orbit's keypad under: its own app ID. */
     static final String KEYPAD_NAME = BuildConfig.APPLICATION_ID;
     private static final String DISPLAY_NAME = "Orbit";
+    /** The Satellite Launcher's receiver that starts a screen reader again after it crashed. */
+    private static final String LAUNCHER = "dev.emassey0135.satellite.launcher";
+    private static final String READER_GONE = "dev.emassey0135.satellite.action.READER_GONE";
 
     /** The screen reader's side of the display: the same four calls in either API. */
     interface Host {
@@ -65,10 +68,6 @@ abstract class KeypadDisplay extends Service {
 
     /** The screen reader's package. */
     abstract String readerPackage();
-
-    /** The Satellite Launcher's receiver that starts a screen reader again after it crashed. */
-    private static final String LAUNCHER = "dev.emassey0135.satellite.launcher";
-    private static final String READER_GONE = "dev.emassey0135.satellite.action.READER_GONE";
 
     /** The screen reader has connected to the display as its host. */
     final void hostConnected(Host h) {
