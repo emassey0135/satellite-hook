@@ -45,6 +45,13 @@ abstract class KeypadDisplay extends Service {
         void command(String name, int argument) throws RemoteException;
     }
 
+    /**
+     * The display that registered with Orbit's keypad last. Both register under {@link #KEYPAD_NAME}, and when the user
+     * switches screen readers, the new one's display can register before the old one's is destroyed; only the one
+     * registered may unregister, or the old one would take the new one's keys away.
+     */
+    private static KeypadDisplay registered;
+
     private final NumpadBrailleKeyboard numpad = new NumpadBrailleKeyboard();
     private volatile Host host;
     private volatile IScreenReaderService orbit;
@@ -111,7 +118,12 @@ abstract class KeypadDisplay extends Service {
 
     @Override public void onDestroy() {
         IScreenReaderService s = orbit;
-        if (s != null) {
+        boolean mine;
+        synchronized (KeypadDisplay.class) {
+            mine = registered == this;
+            if (mine) registered = null;
+        }
+        if (s != null && mine) {
             try { s.unregisterKeypadCallback(KEYPAD_NAME); } catch (RemoteException ignored) { }
         }
         unbindOrbit();
@@ -139,6 +151,9 @@ abstract class KeypadDisplay extends Service {
     private void register() {
         IScreenReaderService s = orbit;
         if (s == null || host == null) return;
+        synchronized (KeypadDisplay.class) {
+            registered = this;
+        }
         try { s.registerKeypadCallback(KEYPAD_NAME, keypadCallback); } catch (RemoteException e) { Log.e(TAG, "registerKeypadCallback", e); }
     }
 
