@@ -22,7 +22,8 @@ project.
   [SandFly's](https://github.com/aaron-gh/SandFly/blob/master/docs/braille-display-api.md), which is the same under
   SandFly's names, from SandFly 0.8.0): the Speak's braille keys type and run their commands, and the Player's phone
   keypad is a braille keyboard, with the left column as dots 1, 2, 3 and 7, the right column as dots 4, 5, 6 and 8, and
-  the middle column as the space bar. Whichever of the two is on uses it.
+  the middle column as the space bar. Whichever of the two is on uses it. When it lets go of the display, as it does
+  if it crashes, the hook tells the Satellite Launcher, which starts it again if Android doesn't.
 - **Remote mode from any app.** The user guide's remote mode shortcuts work in any app (Space with Left Arrow and dot
   1, 2 or 3 for Bluetooth channels 1 to 3, Space with Right Arrow and dot 4 or 5 for channels 4 and 5, Space with Right
   Arrow and dot 6 for USB), plus Space with Right Arrow and dot 8 for USB braille HID. Leaving remote mode returns to
