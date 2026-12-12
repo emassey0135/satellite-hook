@@ -24,6 +24,9 @@ project.
   keypad is a braille keyboard, with the left column as dots 1, 2, 3 and 7, the right column as dots 4, 5, 6 and 8, and
   the middle column as the space bar. Whichever of the two is on uses it. When it lets go of the display, as it does
   if it crashes, the hook tells the Satellite Launcher, which starts it again if Android doesn't.
+- **Arrows in text fields.** While Backtalk types in a text field, left and right move the cursor by character, up
+  moves it to the start, and down to the end, rather than typing braille. At the start or end of the text, left or
+  right says so and stays in the field.
 - **Remote mode from any app.** The user guide's remote mode shortcuts work in any app (Space with Left Arrow and dot
   1, 2 or 3 for Bluetooth channels 1 to 3, Space with Right Arrow and dot 4 or 5 for channels 4 and 5, Space with Right
   Arrow and dot 6 for USB), plus Space with Right Arrow and dot 8 for USB braille HID. Leaving remote mode returns to

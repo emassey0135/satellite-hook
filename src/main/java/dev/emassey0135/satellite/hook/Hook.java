@@ -10,6 +10,7 @@ import android.provider.Settings;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 
 import java.lang.reflect.Method;
 import java.util.HashMap;
@@ -120,6 +121,30 @@ public class Hook implements IXposedHookLoadPackage {
         } catch (Throwable t) {
             status("DexKit unavailable; chord pass-through and remote mode shortcuts disabled", t);
         }
+    }
+
+    /**
+     * The text field the screen reader is typing in (see {@link ArrowCommands#editing}), or null if it isn't typing.
+     */
+    static ArrowCommands.Field editingField() {
+        AccessibilityService service = (AccessibilityService) context;
+        if (service == null) return null;
+        boolean keyboard = false;
+        for (AccessibilityWindowInfo window : service.getWindows()) {
+            if (window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) keyboard = true;
+        }
+        if (!keyboard) return null;
+        AccessibilityNodeInfo read = service.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+        if (read == null) return null;
+        ArrowCommands.Field field = null;
+        if (ArrowCommands.editing(true, read.isFocused(), read.isEditable())) {
+            // An empty field gives its hint as its text.
+            CharSequence text = read.isShowingHintText() ? null : read.getText();
+            field = ArrowCommands.Field.of(text == null ? 0 : text.length(),
+                    read.getTextSelectionStart(), read.getTextSelectionEnd());
+        }
+        read.recycle();
+        return field;
     }
 
     void filter(XC_MethodHook.MethodHookParam param) {

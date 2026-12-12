@@ -35,6 +35,11 @@ abstract class KeypadDisplay extends Service {
     static final String TAG = "OrbitDisplay";
     /** The name this app registers with Orbit's keypad under: its own app ID. */
     static final String KEYPAD_NAME = BuildConfig.APPLICATION_ID;
+    /** A key's extra: whether the screen reader was typing in a text field (see {@link Hook#editing}). */
+    static final String EDITING = BuildConfig.APPLICATION_ID + ".EDITING";
+    /** Key extras while editing: whether the cursor was at the start, and at the end, of the field. */
+    static final String AT_START = BuildConfig.APPLICATION_ID + ".AT_START";
+    static final String AT_END = BuildConfig.APPLICATION_ID + ".AT_END";
     private static final String DISPLAY_NAME = "Orbit";
     /** The Satellite Launcher's receiver that starts a screen reader again after it crashed. */
     private static final String LAUNCHER = "dev.emassey0135.satellite.launcher";
@@ -196,12 +201,15 @@ abstract class KeypadDisplay extends Service {
             if (NumpadBrailleKeyboard.brailleKeyFor(keyName) != null) {
                 NumpadBrailleKeyboard.Cell cell = numpad.onKey(keyName, action, longPress, SystemClock.uptimeMillis());
                 if (cell == null) return;
-                if (cell.keys.size() == 1) singleKey(h, cell.keys.first(), cell.longPress);
+                if (cell.keys.size() == 1) singleKey(h, cell.keys.first(), cell.longPress, null);
                 else chord(h, String.join("_", cell.keys));
             } else if (action == 1) {
                 // A held key is pressed again with the long press flag set, so act on the release, when it is
                 // known whether the key was held.
-                singleKey(h, keyName, longPress);
+                ArrowCommands.Field field = event.getBoolean(EDITING, false)
+                        ? ArrowCommands.Field.at(event.getBoolean(AT_START, false), event.getBoolean(AT_END, false))
+                        : null;
+                singleKey(h, keyName, longPress, field);
             } else if (action == 3) {
                 chord(h, keyName); // keys pressed together arrive as one chord, such as SPACE_DOT1_DOT2
             }
@@ -213,21 +221,18 @@ abstract class KeypadDisplay extends Service {
     /**
      * One key on its own. The arrows and OK work as on an Orbit Writer: left and right move by item (held: to the
      * first or last), up and down move by the reading control (held: choose another one), OK activates (held: long
-     * press). Dots 7 and 8 are backspace and enter.
+     * press). While typing in a text field, the arrows move the cursor instead (see {@link ArrowCommands}). Dots 7
+     * and 8 are backspace and enter.
      */
-    private void singleKey(Host h, String keyName, boolean longPress) throws RemoteException {
+    private void singleKey(Host h, String keyName, boolean longPress, ArrowCommands.Field field)
+            throws RemoteException {
+        String arrow = ArrowCommands.of(keyName, longPress, field);
+        if (arrow != null) {
+            h.command(arrow, 0);
+            return;
+        }
         switch (keyName) {
             case "OK": case "SELECT": h.command(longPress ? "LONG_PRESS_CURRENT" : "ACTIVATE_CURRENT", 0); return;
-            case "LEFT": h.command(longPress ? "NAV_TOP" : "NAV_ITEM_PREVIOUS", 0); return;
-            case "RIGHT": h.command(longPress ? "NAV_BOTTOM" : "NAV_ITEM_NEXT", 0); return;
-            case "UP":
-                h.command(longPress ? "PREVIOUS_READING_CONTROL"
-                        : "NAVIGATE_BY_READING_GRANULARITY_OR_ADJUST_READING_CONTROL_BACKWARD", 0);
-                return;
-            case "DOWN":
-                h.command(longPress ? "NEXT_READING_CONTROL"
-                        : "NAVIGATE_BY_READING_GRANULARITY_OR_ADJUST_READING_CONTROL_FORWARD", 0);
-                return;
             case "DOT7": h.command(longPress ? "DEL_WORD" : "KEY_DEL", 0); return;
             case "DOT8": h.command("ACTIVATE_CURRENT", 0); return;
             case "SPACE": h.brailleKeys(0, true); return;

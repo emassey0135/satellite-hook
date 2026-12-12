@@ -155,6 +155,15 @@ final class ChordFreer {
         if (bundle == null || owner == null) return;
         if (RemoteMode.onKey(bundle)) { param.setResult(null); return; } // any app: remote mode shortcuts
         if (!Hook.readerForeground) return;              // only for an app Backtalk or SandFly handles (not self-voicing or Orbit's)
+        // Tell the display whether the screen reader is typing, which only Orbit's process can see, for the arrows.
+        if (ArrowCommands.of(bundle.getString("keyName", ""), false, null) != null) {
+            ArrowCommands.Field field = Hook.editingField();
+            bundle.putBoolean(KeypadDisplay.EDITING, field != null);
+            if (field != null) {
+                bundle.putBoolean(KeypadDisplay.AT_START, field.atStart);
+                bundle.putBoolean(KeypadDisplay.AT_END, field.atEnd);
+            }
+        }
 
         ConcurrentHashMap<?, ?> registry = null;
         PowerManager power = null;
