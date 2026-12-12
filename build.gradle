@@ -83,4 +83,6 @@ dependencies {
     // DexKit's API uses Kotlin types, but it only declares the Kotlin library for runtime (and an old version).
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
     testImplementation 'junit:junit:4.13.2'
+    // Tests of Hook's own logic load Hook, which implements LSPosed's interface.
+    testImplementation project(':xposed-api-stubs')
 }

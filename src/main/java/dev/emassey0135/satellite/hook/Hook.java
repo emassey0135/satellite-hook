@@ -122,6 +122,20 @@ public class Hook implements IXposedHookLoadPackage {
         }
     }
 
+    /**
+     * Whether a window event from pkg, while activePkg owns the active window (null if unknown), says which app is in
+     * front. An app that was just left can send one more window event after the next app's (BARD Mobile does, backing
+     * out to the home screen), which would otherwise give the keys back to the screen reader.
+     */
+    static boolean updatesForeground(int type, String pkg, String activePkg) {
+        if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && type != AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            return false;
+        }
+        // A keyboard window doesn't change which app is in front.
+        if (pkg != null && pkg.contains("inputmethod")) return false;
+        return activePkg == null || activePkg.equals(pkg);
+    }
+
     void filter(XC_MethodHook.MethodHookParam param) {
         AccessibilityService service = (AccessibilityService) param.thisObject;
         context = service;
@@ -129,18 +143,24 @@ public class Hook implements IXposedHookLoadPackage {
         if (e == null) return;
         int type = e.getEventType();
         String pkg;
-        if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+        String activePkg = null;
+        if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED || type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             AccessibilityNodeInfo root = service.getRootInActiveWindow();
-            if (root == null) return;
-            pkg = root.getPackageName() == null ? null : root.getPackageName().toString();
-            root.recycle();
+            if (root == null && type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) return;
+            if (root != null) {
+                activePkg = root.getPackageName() == null ? null : root.getPackageName().toString();
+                root.recycle();
+            }
+        }
+        if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            pkg = activePkg;
         } else {
             pkg = e.getPackageName() == null ? null : e.getPackageName().toString();
         }
-        // A keyboard window doesn't change which app is in front.
-        if ((type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED)
-                && (pkg == null || !pkg.contains("inputmethod"))) {
+        if (updatesForeground(type, pkg, activePkg)) {
             readerForeground = pkg != null && readerHandled(service, pkg);
+        } else if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            Log.d(TAG, "window of " + pkg + " left alone: " + activePkg + " is in front");
         }
         if (pkg == null || !handledElsewhere(service, pkg)) return;
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
