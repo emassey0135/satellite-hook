@@ -11,6 +11,7 @@ import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
+import android.widget.EditText;
 
 import java.lang.reflect.Method;
 import java.util.HashMap;
@@ -156,22 +157,35 @@ public class Hook implements IXposedHookLoadPackage {
     static ArrowCommands.Field editingField() {
         AccessibilityService service = (AccessibilityService) context;
         if (service == null) return null;
-        boolean keyboard = false;
+        String ime = Settings.Secure.getString(service.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
+        if (!ArrowCommands.readersKeyboard(ime, READERS)) return null;
+        boolean shown = false;
         for (AccessibilityWindowInfo window : service.getWindows()) {
-            if (window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) keyboard = true;
+            if (window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) shown = true;
         }
-        if (!keyboard) return null;
+        if (!shown) return null;
         AccessibilityNodeInfo read = service.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
         if (read == null) return null;
         ArrowCommands.Field field = null;
-        if (ArrowCommands.editing(true, read.isFocused(), read.isEditable())) {
+        if (ArrowCommands.editing(true, read.isFocused(), isTextField(read.getClassName()))) {
             // An empty field gives its hint as its text.
             CharSequence text = read.isShowingHintText() ? null : read.getText();
-            field = ArrowCommands.Field.of(text == null ? 0 : text.length(),
+            field = ArrowCommands.Field.of(text, read.isMultiLine(),
                     read.getTextSelectionStart(), read.getTextSelectionEnd());
         }
         read.recycle();
         return field;
+    }
+
+    /** Whether an item's class is an EditText, as the screen readers require of a field they type in. */
+    private static boolean isTextField(CharSequence className) {
+        if (className == null) return false;
+        try {
+            return EditText.class.isAssignableFrom(
+                    Class.forName(className.toString(), false, EditText.class.getClassLoader()));
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
     }
 
     void filter(XC_MethodHook.MethodHookParam param) {

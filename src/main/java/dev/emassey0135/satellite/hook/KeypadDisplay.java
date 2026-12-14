@@ -35,11 +35,16 @@ abstract class KeypadDisplay extends Service {
     static final String TAG = "OrbitDisplay";
     /** The name this app registers with Orbit's keypad under: its own app ID. */
     static final String KEYPAD_NAME = BuildConfig.APPLICATION_ID;
-    /** A key's extra: whether the screen reader was typing in a text field (see {@link Hook#editing}). */
+    /** An arrow's extra: whether the screen reader was typing in a text field (see {@link Hook#editingField}). */
     static final String EDITING = BuildConfig.APPLICATION_ID + ".EDITING";
-    /** Key extras while editing: whether the cursor was at the start, and at the end, of the field. */
+    /**
+     * An arrow's extras while editing: whether the cursor was at the start, and at the end, of the field, and on its
+     * first, and its last, line.
+     */
     static final String AT_START = BuildConfig.APPLICATION_ID + ".AT_START";
     static final String AT_END = BuildConfig.APPLICATION_ID + ".AT_END";
+    static final String ON_FIRST_LINE = BuildConfig.APPLICATION_ID + ".ON_FIRST_LINE";
+    static final String ON_LAST_LINE = BuildConfig.APPLICATION_ID + ".ON_LAST_LINE";
     private static final String DISPLAY_NAME = "Orbit";
     /** The Satellite Launcher's receiver that starts a screen reader again after it crashed. */
     private static final String LAUNCHER = "dev.emassey0135.satellite.launcher";
@@ -207,7 +212,8 @@ abstract class KeypadDisplay extends Service {
                 // A held key is pressed again with the long press flag set, so act on the release, when it is
                 // known whether the key was held.
                 ArrowCommands.Field field = event.getBoolean(EDITING, false)
-                        ? ArrowCommands.Field.at(event.getBoolean(AT_START, false), event.getBoolean(AT_END, false))
+                        ? ArrowCommands.Field.at(event.getBoolean(AT_START, false), event.getBoolean(AT_END, false),
+                                event.getBoolean(ON_FIRST_LINE, false), event.getBoolean(ON_LAST_LINE, false))
                         : null;
                 singleKey(h, keyName, longPress, field);
             } else if (action == 3) {
