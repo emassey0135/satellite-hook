@@ -156,12 +156,15 @@ final class ChordFreer {
         if (RemoteMode.onKey(bundle)) { param.setResult(null); return; } // any app: remote mode shortcuts
         if (!Hook.readerForeground) return;              // only for an app Backtalk or SandFly handles (not self-voicing or Orbit's)
         // Tell the display whether the screen reader is typing, which only Orbit's process can see, for the arrows.
-        if (ArrowCommands.of(bundle.getString("keyName", ""), false, null) != null) {
+        // Only on the release, which is when the display acts on an arrow: the Player repeats a held arrow every 20 ms.
+        if (bundle.getInt("action", -1) == 1 && ArrowCommands.isArrow(bundle.getString("keyName", ""))) {
             ArrowCommands.Field field = Hook.editingField();
             bundle.putBoolean(KeypadDisplay.EDITING, field != null);
             if (field != null) {
                 bundle.putBoolean(KeypadDisplay.AT_START, field.atStart);
                 bundle.putBoolean(KeypadDisplay.AT_END, field.atEnd);
+                bundle.putBoolean(KeypadDisplay.ON_FIRST_LINE, field.onFirstLine);
+                bundle.putBoolean(KeypadDisplay.ON_LAST_LINE, field.onLastLine);
             }
         }
 

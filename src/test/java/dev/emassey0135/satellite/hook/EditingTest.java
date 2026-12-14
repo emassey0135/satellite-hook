@@ -6,10 +6,12 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * When the screen reader is typing in a text field, as Backtalk decides it: its keyboard is shown, and the field it
- * reads (its accessibility focus) is editable and has the input focus.
+ * When the screen reader is typing in a text field, as Backtalk and SandFly decide it: their braille keyboard is in use
+ * and shown, and the item they read (the accessibility focus) is a text field with the input focus.
  */
 public class EditingTest {
+  private static final String[] READERS = {"fyi.quin.backtalk", "io.github.aaron_gh.sandfly"};
+
   @Test
   public void typingInTheFieldItReads() {
     assertTrue(ArrowCommands.editing(true, true, true));
@@ -29,7 +31,24 @@ public class EditingTest {
   }
 
   @Test
-  public void notInAFieldThatCantBeEdited() {
+  public void notInAnItemThatIsNotATextField() {
     assertFalse(ArrowCommands.editing(true, true, false));
+  }
+
+  @Test
+  public void theScreenReadersBrailleKeyboards() {
+    assertTrue(ArrowCommands.readersKeyboard(
+        "fyi.quin.backtalk/com.google.android.accessibility.brailleime.BrailleIme", READERS));
+    assertTrue(ArrowCommands.readersKeyboard(
+        "io.github.aaron_gh.sandfly/com.google.android.accessibility.brailleime.BrailleIme", READERS));
+  }
+
+  // With another keyboard in use, the screen readers don't type, so the arrows must keep navigating.
+  @Test
+  public void notAnotherKeyboard() {
+    assertFalse(ArrowCommands.readersKeyboard(
+        "com.android.inputmethod.latin/.LatinIME", READERS));
+    assertFalse(ArrowCommands.readersKeyboard("fyi.quin.backtalkextra/.Ime", READERS));
+    assertFalse(ArrowCommands.readersKeyboard(null, READERS));
   }
 }
