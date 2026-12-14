@@ -45,4 +45,18 @@ public class HookForegroundTest {
   public void otherEventsDoNotCount() {
     assertFalse(Hook.updatesForeground(AccessibilityEvent.TYPE_VIEW_FOCUSED, BARD, BARD));
   }
+
+  // A late window event is dropped rather than shown to Orbit, which would take that app as the one in front.
+  @Test
+  public void lateWindowOfAnAppThatLeftIsLate() {
+    assertTrue(Hook.isLate(STATE, BARD, LAUNCHER));
+  }
+
+  @Test
+  public void windowsThatAreNotLate() {
+    assertFalse(Hook.isLate(STATE, BARD, BARD));
+    assertFalse(Hook.isLate(STATE, BARD, null));
+    assertFalse(Hook.isLate(STATE, "com.android.inputmethod.latin", LAUNCHER));
+    assertFalse(Hook.isLate(WINDOWS, LAUNCHER, LAUNCHER));
+  }
 }
