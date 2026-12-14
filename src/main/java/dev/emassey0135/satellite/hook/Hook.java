@@ -124,16 +124,29 @@ public class Hook implements IXposedHookLoadPackage {
 
     /**
      * Whether a window event from pkg, while activePkg owns the active window (null if unknown), says which app is in
-     * front. An app that was just left can send one more window event after the next app's (BARD Mobile does, backing
-     * out to the home screen), which would otherwise give the keys back to the screen reader.
+     * front: a window event that isn't a keyboard's or {@link #isLate late}.
      */
     static boolean updatesForeground(int type, String pkg, String activePkg) {
         if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && type != AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
             return false;
         }
         // A keyboard window doesn't change which app is in front.
-        if (pkg != null && pkg.contains("inputmethod")) return false;
-        return activePkg == null || activePkg.equals(pkg);
+        return !isKeyboard(pkg) && !isLate(type, pkg, activePkg);
+    }
+
+    /**
+     * Whether a window event from pkg comes from an app that isn't in front, while activePkg owns the active window
+     * (null if unknown). An app that was just left can send one more window event after the next app's (BARD Mobile
+     * does, backing out to the home screen), which would otherwise give the keys back to the screen reader, and tell
+     * Orbit that the app was in front again.
+     */
+    static boolean isLate(int type, String pkg, String activePkg) {
+        return type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && !isKeyboard(pkg) && activePkg != null
+                && !activePkg.equals(pkg);
+    }
+
+    private static boolean isKeyboard(String pkg) {
+        return pkg != null && pkg.contains("inputmethod");
     }
 
     void filter(XC_MethodHook.MethodHookParam param) {
@@ -159,11 +172,15 @@ public class Hook implements IXposedHookLoadPackage {
         }
         if (updatesForeground(type, pkg, activePkg)) {
             readerForeground = pkg != null && readerHandled(service, pkg);
-        } else if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            Log.d(TAG, "window of " + pkg + " left alone: " + activePkg + " is in front");
         }
         if (pkg == null || !handledElsewhere(service, pkg)) return;
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            if (isLate(type, pkg, activePkg)) {
+                // Shown to Orbit under the alias, it would think an app it leaves alone is in front again.
+                Log.d(TAG, "late window of " + pkg + " dropped: " + activePkg + " is in front");
+                param.setResult(null);
+                return;
+            }
             // Delivered events are sealed, so hand Orbit an unsealed copy under the alias instead.
             AccessibilityEvent alias = AccessibilityEvent.obtain(type);
             alias.setPackageName(ALIAS);
